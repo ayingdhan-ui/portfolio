@@ -54,11 +54,11 @@ All in `data/content.js` unless noted.
 - [ ] 03 and 04 `githubUrl` — after the `n8n-automations` repo exists
 - [ ] Each project's `thumb` (4) — screenshots in `assets/thumbs/`
 - [ ] `assets/og-image.png` — replace the placeholder with a real 1200×630 image
-- [ ] `index.html` — once the Vercel URL is final, make `og:image` absolute (`https://<url>/assets/og-image.png`) and add `<meta property="og:url" content="https://<url>/">`. Link previews need absolute URLs, and these tags can't come from `content.js` because scrapers don't run JS.
+- [x] `index.html` — `og:url`, `og:image` and `canonical` are absolute (`https://dhan-aying-portfolio.vercel.app/`). If the domain changes, update all three: link previews need absolute URLs, and these tags can't come from `content.js` because scrapers don't run JS.
 
 ## Deploy
 
-Hosted on Vercel (Hobby, free), connected to this GitHub repo:
+Live at https://dhan-aying-portfolio.vercel.app/ — Vercel (Hobby, free), connected to this GitHub repo:
 
 - Push to `main` → production deploy. Push any other branch → preview URL.
 - Project settings: Framework preset **Other**, no build command, output directory = repo root.
