@@ -3,11 +3,13 @@
 
   - Fill every value that still looks like [SOMETHING] (also listed in README.md under "To fill in").
   - To add a featured workflow, copy one object in `projects` and edit it. Nothing else needs to change.
-  - Featured card media: loomUrl wins, then thumb, else a "Demo coming soon" placeholder.
+  - Featured card media: loomUrl wins, then demo and/or canvas, then thumb, else a "Demo coming soon" placeholder.
       loomUrl   : Loom share link, e.g. "https://www.loom.com/share/abc123" (embedded automatically)
+      demo      : key of a chat replay in data/demos.js (built by tools/build-demos.js)
+      canvas    : workflow canvas SVG (built by tools/build-canvas.js); with demo, a toggle switches between them
       githubUrl : link to the exported workflow JSON ("View workflow JSON →")
       repoUrl   : optional link to the repo itself ("Source code →"); leave "" or omit
-      thumb     : path to a canvas screenshot, e.g. "assets/thumbs/repair-kit-catalog.png"
+      thumb     : optional screenshot, e.g. "assets/thumbs/repair-kit-catalog.png"
   - Leave a URL as "" to hide its link.
 */
 window.CONTENT = {
@@ -28,6 +30,8 @@ window.CONTENT = {
       result: "[RESULT — e.g. X kits catalogued · lookup time cut from __ to __]",
       tools: ["n8n", "Telegram", "Google Sheets"],
       loomUrl: "",
+      demo: "repair-kit",
+      canvas: "assets/workflows/repair-kit-bot.svg",
       githubUrl: "https://github.com/ayingdhan-ui/daca-telegram-bots/blob/main/n8n-workflows/repair-kit-bot.json",
       repoUrl: "https://github.com/ayingdhan-ui/daca-telegram-bots",
       thumb: ""
@@ -41,6 +45,8 @@ window.CONTENT = {
       result: "Repeat searches answer in under 1 s, down from 2–3.7 s",
       tools: ["n8n", "Telegram", "Google Sheets", "JavaScript"],
       loomUrl: "",
+      demo: "parts-search",
+      canvas: "assets/workflows/parts-search-bot.svg",
       githubUrl: "https://github.com/ayingdhan-ui/daca-telegram-bots/blob/main/n8n-workflows/parts-search-bot.json",
       repoUrl: "https://github.com/ayingdhan-ui/daca-telegram-bots",
       thumb: ""
@@ -54,6 +60,7 @@ window.CONTENT = {
       result: "[RESULT — e.g. __ qualified leads/week · cost per lead ₱__]",
       tools: ["n8n", "LLM API", "Google Sheets"],
       loomUrl: "",
+      canvas: "assets/workflows/ai-prospect-finder.svg",
       githubUrl: "",
       thumb: ""
     },

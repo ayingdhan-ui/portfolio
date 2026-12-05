@@ -9,10 +9,15 @@ Open `index.html` in a browser to run it; push to `main` and Vercel deploys the 
 index.html          page skeleton, meta and Open Graph tags, static copy
 css/style.css       all styles; design tokens are CSS variables in :root
 js/main.js          renders the project cards and fills the site links from content.js
+js/demo-player.js   plays the chat replays in the card media
 data/content.js     all editable content: links, featured workflows, other builds
+data/demos.js       generated: chat replays (tools/build-demos.js)
+data/canvases.js    generated: canvas sizes and camera paths (tools/build-canvas.js)
+assets/workflows/   generated: workflow canvases as SVG (tools/build-canvas.js)
 assets/cv/          your CV PDF
-assets/thumbs/      n8n canvas screenshots
+assets/thumbs/      optional screenshots
 assets/og-image.png social preview image (placeholder, 1200×630)
+tools/              the two generators (Node, no dependencies)
 ```
 
 ## Add a workflow
@@ -25,13 +30,34 @@ Copy one object in `projects` in `data/content.js` and edit it. A new card rende
 | `status` | Outlined pill, e.g. `"Live · self-hosted"` |
 | `title`, `problem`, `built`, `result` | Card copy |
 | `tools` | Array, shown joined with ` · ` |
-| `loomUrl` | Loom share link. Converted to an embed automatically. Also used for "Watch demo →" |
+| `loomUrl` | Loom share link. Converted to an embed automatically. Also used for "Watch demo →". Replaces the demo/canvas views |
+| `demo` | Key of a chat replay in `data/demos.js`, e.g. `"parts-search"` |
+| `canvas` | Workflow canvas SVG, e.g. `"assets/workflows/parts-search-bot.svg"`. With `demo`, a toggle switches between the two |
 | `githubUrl` | Link for "View workflow JSON →" |
 | `repoUrl` | Optional. Link for "Source code →" (the repo itself) |
 | `thumb` | e.g. `"assets/thumbs/repair-kit-catalog.png"`. Shown when there's no `loomUrl` |
 
-Media slot: `loomUrl` → embedded video, else `thumb` → screenshot, else "Demo coming soon".
-An empty `githubUrl`, `repoUrl` or `loomUrl` hides its link.
+Media slot: `loomUrl` → embedded video, else `demo` / `canvas` → replay and workflow views, else `thumb` → screenshot,
+else "Demo coming soon". An empty `githubUrl`, `repoUrl` or `loomUrl` hides its link.
+
+## Card media
+
+- **Demo** (cards 01, 02) is a chat replay, not a recording. `tools/build-demos.js` calls the bots' real `handle()`
+  functions from the `daca-telegram-bots` repo with that repo's test fixtures (real part codes, made-up prices), so every
+  reply on the page is what the code actually answers. The card says "Replay: real bot code, sample data".
+- **n8n workflow** (cards 01–03) is drawn from the exported workflow JSON by `tools/build-canvas.js`: every node at its
+  saved position, every connection. It reads only node names, types, positions and connections, never parameters or
+  credentials. On the card a camera follows the flow; "Open full size" opens the SVG.
+- Anything that moves has a pause button, plays only while on screen, and stays still with reduced motion.
+
+Rebuild after the bots or workflows change (paths are your local checkouts):
+
+```
+node tools/build-demos.js ../../daca-bots-public
+node tools/build-canvas.js ../../daca-bots-public/n8n-workflows/repair-kit-bot.json assets/workflows/repair-kit-bot.svg "Repair Kit Catalog Bot"
+node tools/build-canvas.js ../../daca-bots-public/n8n-workflows/parts-search-bot.json assets/workflows/parts-search-bot.svg "Parts Search Bot"
+node tools/build-canvas.js ../workflows/03-research.json assets/workflows/ai-prospect-finder.svg "AI Prospect Finder · daily research run"
+```
 
 ## Change the accent colour
 
@@ -49,10 +75,11 @@ All in `data/content.js` unless noted.
 - [x] 02 Parts Search Bot — `result` (from the measured speed-up in the `daca-telegram-bots` README)
 - [ ] 03 AI Prospect Finder — `result`
 - [ ] 04 Photo-to-Facebook Post Generator — `result`
-- [ ] Each project's `loomUrl` (4)
+- [ ] Optional: a real `loomUrl` per project. It replaces the replay/canvas views on that card
+- [x] 01 and 02 `demo` + `canvas`, 03 `canvas` — generated, see "Card media"
+- [ ] 04 media — once the Photo-to-Facebook workflow exists, export it and run `tools/build-canvas.js`
 - [x] 01 and 02 `githubUrl` / `repoUrl` — point at `ayingdhan-ui/daca-telegram-bots`
 - [ ] 03 and 04 `githubUrl` — after the `n8n-automations` repo exists
-- [ ] Each project's `thumb` (4) — screenshots in `assets/thumbs/`
 - [ ] `assets/og-image.png` — replace the placeholder with a real 1200×630 image
 - [x] `index.html` — `og:url`, `og:image` and `canonical` are absolute (`https://dhan-aying-portfolio.vercel.app/`). If the domain changes, update all three: link previews need absolute URLs, and these tags can't come from `content.js` because scrapers don't run JS.
 

@@ -48,6 +48,181 @@
     return svg;
   }
 
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function svgIcon(d) {
+    var svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("viewBox", "0 0 16 16");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    var path = document.createElementNS(SVG_NS, "path");
+    path.setAttribute("d", d);
+    path.setAttribute("fill", "currentColor");
+    svg.append(path);
+    return svg;
+  }
+
+  // Workflow canvas. With a camera path from data/canvases.js, the image is shown at a readable zoom
+  // and a camera glides along the nodes; otherwise (or with reduced motion) it scrolls by hand.
+  var CANVAS_ZOOM = 0.65;
+  var CANVAS_SPEED = 45; // screen pixels per second
+
+  function canvasView(project) {
+    var info = window.CANVASES && window.CANVASES[project.canvas];
+    var img = el("img", {
+      class: "canvas-img",
+      src: project.canvas,
+      alt: "n8n workflow canvas for " + project.title + (info ? ", " + info.nodes + " nodes" : ""),
+      decoding: "async"
+    });
+    var view = el("div", { class: "media-view view-canvas" + (info && !reduceMotion ? " is-tour" : "") }, [img]);
+    var anim = null;
+    var wanted = false;
+    var visible = false;
+    var size = "";
+
+    function layout() {
+      var bw = view.clientWidth;
+      var bh = view.clientHeight;
+      if (!info || !bw || !bh || size === bw + "x" + bh) return;
+      size = bw + "x" + bh;
+      // About 4 nodes across on desktop, a little wider on phones; never shorter than the box.
+      var s = Math.max(bh / info.h, Math.min(CANVAS_ZOOM, Math.max(0.45, bw / 950)));
+      if (info.w * s < bw) s = Math.min(bw / info.w, bh / info.h);
+      var w = info.w * s;
+      var h = info.h * s;
+      img.style.width = w + "px";
+      img.style.height = h + "px";
+      if (anim) anim.cancel();
+      anim = null;
+      if (reduceMotion) return;
+
+      var clamp = function (v, lo, hi) { return lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v)); };
+      var points = info.path.map(function (p) {
+        return [clamp(bw / 2 - p[0] * s, bw - w, 0), clamp(bh / 2 - p[1] * s, bh - h, 0)];
+      });
+      var dist = [0];
+      for (var i = 1; i < points.length; i++) {
+        dist.push(dist[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]));
+      }
+      var total = dist[dist.length - 1];
+      if (total < 1) {
+        img.style.transform = "translate(" + points[0][0] + "px," + points[0][1] + "px)";
+        return;
+      }
+      anim = img.animate(points.map(function (p, i) {
+        return { transform: "translate(" + p[0] + "px," + p[1] + "px)", offset: dist[i] / total };
+      }), {
+        duration: Math.max(8000, total / CANVAS_SPEED * 1000),
+        iterations: Infinity,
+        direction: "alternate",
+        easing: "ease-in-out",
+        delay: 800,
+        fill: "both"
+      });
+      sync();
+    }
+
+    function sync() {
+      if (!anim) return;
+      if (wanted && visible) anim.play();
+      else anim.pause();
+    }
+
+    img.addEventListener("load", layout);
+    if (window.ResizeObserver) new ResizeObserver(layout).observe(view);
+    new IntersectionObserver(function (entries) {
+      visible = entries[0].isIntersecting;
+      sync();
+    }, { threshold: 0.2 }).observe(view);
+
+    return {
+      node: view,
+      moves: Boolean(info) && !reduceMotion,
+      setPlaying: function (on) {
+        wanted = on;
+        if (on) layout();
+        sync();
+      }
+    };
+  }
+
+  // Chat replay (project.demo) and/or workflow canvas (project.canvas), with a toggle when there are both.
+  function renderViews(project) {
+    var demo = project.demo && window.DEMOS && window.DemoPlayer ? window.DEMOS[project.demo] : null;
+    var canvas = project.canvas ? canvasView(project) : null;
+    var views = [];
+    if (demo) views.push({ key: "demo", label: "Demo", node: el("div", { class: "media-view view-demo" }) });
+    if (canvas) views.push({ key: "canvas", label: "n8n workflow", node: canvas.node });
+    if (!views.length) return null;
+
+    var box = el("div", { class: "project-media has-views" + (demo ? " is-tall" : "") }, views.map(function (v) { return v.node; }));
+    var player = demo ? window.DemoPlayer.mount(views[0].node, demo) : null;
+    var note = el("p", { class: "media-note" });
+    var buttons = [];
+    var current = views[0].key;
+    var paused = false;
+
+    // Anything that moves on its own gets a pause button (WCAG 2.2.2).
+    var pauseBtn = null;
+    if (!reduceMotion && (demo || (canvas && canvas.moves))) {
+      pauseBtn = el("button", { type: "button", class: "media-pause" });
+      pauseBtn.addEventListener("click", function () {
+        paused = !paused;
+        sync();
+      });
+      box.append(pauseBtn);
+    }
+
+    function sync() {
+      if (player) {
+        player.setActive(current === "demo");
+        player.setPaused(paused);
+      }
+      if (canvas) canvas.setPlaying(current === "canvas" && !paused);
+      if (pauseBtn) {
+        pauseBtn.textContent = "";
+        pauseBtn.append(
+          svgIcon(paused ? "M4 2.5v11l9-5.5z" : "M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"),
+          el("span", { class: "visually-hidden", text: (paused ? "Play " : "Pause ") + (current === "demo" ? "the chat replay" : "the workflow tour") })
+        );
+      }
+    }
+
+    function show(key) {
+      current = key;
+      views.forEach(function (v, i) {
+        v.node.hidden = v.key !== key;
+        if (buttons[i]) buttons[i].setAttribute("aria-pressed", String(v.key === key));
+      });
+      note.textContent = "";
+      if (key === "demo") {
+        note.append("Replay: real bot code, sample data");
+      } else {
+        note.append("From the exported workflow JSON · ");
+        note.append(el("a", { href: project.canvas, target: "_blank", rel: "noopener" }, [
+          document.createTextNode("Open full size"),
+          el("span", { class: "visually-hidden", text: " (" + project.title + " workflow)" }),
+          el("span", { "aria-hidden": "true", text: " ↗" })
+        ]));
+      }
+      sync();
+    }
+
+    var bar = el("div", { class: "media-bar" });
+    if (views.length > 1) {
+      buttons = views.map(function (v) {
+        var b = el("button", { type: "button", text: v.label });
+        b.addEventListener("click", function () { show(v.key); });
+        return b;
+      });
+      bar.append(el("div", { class: "media-toggle", role: "group", "aria-label": "Media for " + project.title }, buttons));
+    }
+    bar.append(note);
+    show(current);
+    return el("div", { class: "project-media-wrap" }, [box, bar]);
+  }
+
   function renderMedia(project) {
     var embed = loomEmbedUrl(project.loomUrl);
     if (embed) {
@@ -61,6 +236,8 @@
         })
       ]);
     }
+    var views = renderViews(project);
+    if (views) return views;
     if (project.thumb) {
       return el("div", { class: "project-media" }, [
         el("img", {
