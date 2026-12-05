@@ -14,10 +14,10 @@
 */
 window.CONTENT = {
   site: {
-    email: "[MY EMAIL]",
+    email: "ayingdhan@gmail.com",
     github: "https://github.com/ayingdhan-ui",
-    linkedin: "[LINKEDIN URL]",
-    cvFile: "[CV FILENAME].pdf" // file inside assets/cv/
+    linkedin: "https://www.linkedin.com/in/anthony-aying-694706264/",
+    cvFile: "Dhan-Anthony-Aying-CV.pdf" // file inside assets/cv/
   },
 
   projects: [

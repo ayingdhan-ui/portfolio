@@ -67,10 +67,10 @@ Edit `--accent` and `--accent-hover` in `:root` at the top of `css/style.css`.
 
 All in `data/content.js` unless noted.
 
-- [ ] `site.email` — `[MY EMAIL]` (contact button text and `mailto:`)
+- [x] `site.email` — contact button text and `mailto:`
 - [x] `site.github` — set to `https://github.com/ayingdhan-ui`
-- [ ] `site.linkedin` — `[LINKEDIN URL]` (contact LinkedIn button)
-- [ ] `site.cvFile` — `[CV FILENAME].pdf`, then drop that PDF into `assets/cv/`
+- [x] `site.linkedin` — contact LinkedIn button
+- [x] `site.cvFile` — `assets/cv/Dhan-Anthony-Aying-CV.pdf`, printed from `tools/cv/cv.html` with `node tools/cv/build-cv.js`
 - [ ] 01 Repair Kit Catalog Bot — `result`
 - [x] 02 Parts Search Bot — `result` (from the measured speed-up in the `daca-telegram-bots` README)
 - [ ] 03 AI Prospect Finder — `result`

@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Dhan Anthony Aying — CV</title>
+  <!-- Source of assets/cv/Dhan-Anthony-Aying-CV.pdf. Rebuild with: node tools/cv/build-cv.js -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@500;700&display=swap">
+  <style>
+    @page { size: A4; margin: 0; }
+
+    :root {
+      --ink: #16181B;
+      --body: #33363B;
+      --muted: #62646A;
+      --rule: #D9D6CF;
+      --accent: #F5C542;
+      --accent-ink: #8A6510;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { margin: 0; }
+
+    body {
+      width: 210mm;
+      min-height: 297mm;
+      padding: 11mm 15mm 6mm;
+      color: var(--body);
+      font: 8.9pt/1.38 "Inter", system-ui, sans-serif;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    /* Header */
+    header {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 6mm;
+      align-items: end;
+      padding-bottom: 3.4mm;
+      border-bottom: 2.2pt solid var(--accent);
+    }
+
+    h1 {
+      margin: 0;
+      color: var(--ink);
+      font: 700 25pt/1 "Space Grotesk", system-ui, sans-serif;
+      letter-spacing: -0.02em;
+    }
+
+    .role {
+      margin: 2.2mm 0 0;
+      color: var(--ink);
+      font: 500 11.5pt/1.2 "Space Grotesk", system-ui, sans-serif;
+    }
+
+    .contact {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      color: var(--body);
+      font-size: 8.5pt;
+      line-height: 1.55;
+      text-align: right;
+    }
+
+    .contact a { color: var(--ink); font-weight: 500; }
+
+    /* Sections */
+    section { margin-top: 3.6mm; }
+
+    h2 {
+      display: flex;
+      align-items: center;
+      gap: 2.5mm;
+      margin: 0 0 2mm;
+      color: var(--accent-ink);
+      font: 600 8pt/1 "Inter", system-ui, sans-serif;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    h2::after {
+      content: "";
+      flex: 1;
+      height: 0.6pt;
+      background: var(--rule);
+    }
+
+    p { margin: 0; }
+
+    .summary { color: var(--body); font-size: 9.2pt; line-height: 1.45; }
+    .summary strong { color: var(--ink); font-weight: 600; }
+
+    /* Skills */
+    .skills {
+      display: grid;
+      grid-template-columns: 27mm 1fr;
+      gap: 0.8mm 3mm;
+      margin: 0;
+    }
+
+    .skills dt { color: var(--ink); font-weight: 600; }
+    .skills dd { margin: 0; }
+
+    /* Entries */
+    .entry + .entry { margin-top: 2.3mm; }
+
+    .entry-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 4mm;
+    }
+
+    h3 {
+      margin: 0;
+      color: var(--ink);
+      font: 700 10.2pt/1.25 "Space Grotesk", system-ui, sans-serif;
+    }
+
+    h3 .org { font-weight: 500; }
+
+    .when {
+      flex: none;
+      color: var(--muted);
+      font-size: 8.4pt;
+      white-space: nowrap;
+    }
+
+    .stack {
+      margin: 0.6mm 0 0;
+      color: var(--muted);
+      font: 500 7.6pt/1.3 "JetBrains Mono", ui-monospace, monospace;
+    }
+
+    ul {
+      margin: 0.9mm 0 0;
+      padding-left: 4mm;
+    }
+
+    li { padding-left: 0.6mm; }
+    li + li { margin-top: 0.4mm; }
+    li::marker { color: var(--accent-ink); }
+
+    .num { color: var(--ink); font-weight: 600; }
+
+    .link-note {
+      margin-top: 1.2mm;
+      color: var(--muted);
+      font-size: 8.2pt;
+    }
+
+    .link-note a { color: var(--accent-ink); font-weight: 500; }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0 6mm;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Dhan Anthony Aying</h1>
+      <p class="role">AI Automation &amp; Implementation Specialist</p>
+    </div>
+    <ul class="contact">
+      <li>Santa Maria, Bulacan, Philippines · open to remote</li>
+      <li><a href="mailto:ayingdhan@gmail.com">ayingdhan@gmail.com</a></li>
+      <li><a href="https://dhan-aying-portfolio.vercel.app/">dhan-aying-portfolio.vercel.app</a></li>
+      <li><a href="https://github.com/ayingdhan-ui">github.com/ayingdhan-ui</a> · <a href="https://www.linkedin.com/in/anthony-aying-694706264/">LinkedIn</a></li>
+    </ul>
+  </header>
+
+  <section>
+    <h2>Summary</h2>
+    <p class="summary">
+      Computer engineer and former <strong>Accenture</strong> software engineer (SQL, data migration, reporting). Since 2024 I've run
+      my own forklift-parts business and automated the work that slowed it down: <strong>Telegram bots on self-hosted n8n</strong>
+      with Google Sheets as the database, <strong>LLM-assisted lead research</strong>, and Apps Script tools for inventory and invoices.
+      I start from the business problem, build the workflow, measure it, and keep it running for people who aren't technical.
+    </p>
+  </section>
+
+  <section>
+    <h2>Skills</h2>
+    <dl class="skills">
+      <dt>Automation</dt>
+      <dd>n8n (self-hosted), webhooks, REST APIs, Telegram Bot API, Sheets API, Apps Script, Gmail, Drive</dd>
+      <dt>AI</dt>
+      <dd>LLM APIs (Claude), prompt design, structured JSON output, lead-scoring rubrics, PDF extraction</dd>
+      <dt>Engineering</dt>
+      <dd>JavaScript / Node.js, unit testing, SQL / T-SQL, MySQL, Python, PowerShell, Git and GitHub</dd>
+      <dt>Data &amp; ops</dt>
+      <dd>Azure Data Factory, Power BI, data migration, query tuning, ngrok tunnels, Vercel</dd>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Automation projects</h2>
+
+    <div class="entry">
+      <div class="entry-head">
+        <h3>Parts Search Bot</h3>
+        <span class="when">Live, in daily use</span>
+      </div>
+      <p class="stack">n8n · Telegram · Google Sheets · JavaScript</p>
+      <ul>
+        <li>Answers "do we have this part, and how much?" from a <span class="num">~1,300-part</span> inventory by item code, old code, OEM number or a few words (typos and Taglish included), asks one narrowing question when needed, and shows prices by role.</li>
+        <li>Found the slow steps in n8n's event log, reordered the workflow and cached the inventory: repeat searches answer in <span class="num">under 1 s, down from 2–3.7 s</span>.</li>
+      </ul>
+    </div>
+
+    <div class="entry">
+      <div class="entry-head">
+        <h3>Repair Kit Catalog Bot</h3>
+        <span class="when">Live, in daily use</span>
+      </div>
+      <p class="stack">n8n · Telegram · Google Sheets · JavaScript</p>
+      <ul>
+        <li>Turns handwritten hydraulic seal-kit lists, typed step by step or pasted in one block, into numbered kit records in Google Sheets. Lines it can't read are flagged, never dropped.</li>
+        <li>All-or-nothing saves and exactly-once update handling: double taps and Telegram retries never save twice.</li>
+        <li>Both bots: logic in plain JavaScript with <span class="num">141 unit tests</span>, bundled into n8n Code nodes by a build step that also generates the workflow JSON. No bot token in any workflow; n8n is reachable only through a tunnel limited to the webhook paths.</li>
+      </ul>
+    </div>
+
+    <div class="entry">
+      <div class="entry-head">
+        <h3>AI Prospect Finder</h3>
+        <span class="when">Live, iterating</span>
+      </div>
+      <p class="stack">n8n · Claude · Google Sheets · Gmail · Telegram</p>
+      <ul>
+        <li>Each weekday morning researches companies that run forklifts in South Luzon, scores them on a 100-point fit rubric, and drafts intro emails as Gmail drafts for review.</li>
+        <li>Follows up in the same thread after 5 business days, skips anyone who replied, and logs each run's cost.</li>
+      </ul>
+    </div>
+
+    <p class="link-note">Demos, workflow canvases and code: <a href="https://dhan-aying-portfolio.vercel.app/">dhan-aying-portfolio.vercel.app</a> · <a href="https://github.com/ayingdhan-ui/daca-telegram-bots">github.com/ayingdhan-ui/daca-telegram-bots</a></p>
+  </section>
+
+  <section>
+    <h2>Experience</h2>
+
+    <div class="entry">
+      <div class="entry-head">
+        <h3>Founder &amp; Operator <span class="org">· DACA Forklift Equipment Trading</span></h3>
+        <span class="when">Oct 2024 – Present</span>
+      </div>
+      <ul>
+        <li>Run a B2B forklift-parts business end to end: sourcing, inventory, pricing, sales and outreach across South Luzon.</li>
+        <li>Built the automations above, plus an Apps Script inventory system for <span class="num">1,250 items</span>, an invoice batch processor for past invoice PDFs, and an AI ledger that turns receipts into a live profit and VAT view.</li>
+        <li>Converted a <span class="num">387-page</span> scanned supplier catalogue (<span class="num">5,545 parts, 27 brands</span>) into a structured workbook with OCR and custom extraction, and keep a supplier directory cross-referenced with live stock to flag zero-stock items.</li>
+      </ul>
+    </div>
+
+    <div class="entry">
+      <div class="entry-head">
+        <h3>Associate Software Engineer <span class="org">· Accenture</span></h3>
+        <span class="when">Mar 2023 – May 2024</span>
+      </div>
+      <ul>
+        <li>Developed and optimized T-SQL stored procedures and functions for business reporting and data migration.</li>
+        <li>Tuned slow SQL queries to cut report run-time; turned business requirements into scheduled management reports.</li>
+        <li>Wrote data-migration procedures and scripts, keeping data consistent from extraction to load.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>Education</h2>
+    <div class="entry-head">
+      <h3>BS Computer Engineering <span class="org">· University of the East, Caloocan</span></h3>
+      <span class="when">2022</span>
+    </div>
+  </section>
+</body>
+</html>
