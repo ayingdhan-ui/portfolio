@@ -1,0 +1,11 @@
+# Vercel CLI link data
+.vercel/
+
+# Secrets (none should exist in this repo)
+.env
+.env.*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
