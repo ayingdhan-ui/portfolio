@@ -5,7 +5,7 @@
   - To add a featured workflow, copy one object in `projects` and edit it. Nothing else needs to change.
   - Featured card media: loomUrl wins, then demo and/or canvas, then thumb, else a "Demo coming soon" placeholder.
       loomUrl   : Loom share link, e.g. "https://www.loom.com/share/abc123" (embedded automatically)
-      demo      : key of a chat replay in data/demos.js (built by tools/build-demos.js)
+      demo      : key of a replay: a chat in data/demos.js (tools/build-demos.js) or a feed run in data/feed-demos.js (tools/build-feed-demo.js)
       canvas    : workflow canvas SVG (built by tools/build-canvas.js); with demo, a toggle switches between them
       githubUrl : link to the exported workflow JSON ("View workflow JSON →")
       repoUrl   : optional link to the repo itself ("Source code →"); leave "" or omit
@@ -74,6 +74,21 @@ window.CONTENT = {
       tools: ["n8n", "Telegram", "LLM API"],
       loomUrl: "",
       githubUrl: "",
+      thumb: ""
+    },
+    {
+      num: "05",
+      status: "Demo · sample data",
+      title: "Supplier Product Feed Processor",
+      problem: "Supplier price lists arrive as messy CSV files: stray spaces, mixed case, missing fields, the same part listed twice. Cleaning and pricing them by hand is slow, and bad rows slip through.",
+      built: "An n8n workflow that cleans each row, converts the USD cost to a peso price (30% markup, 12% VAT, rounded up to the next ₱50) and writes it to Google Sheets. Bad rows and repeated SKUs go to an Error Log with the reason instead of being dropped, and running the same feed again updates rows instead of duplicating them.",
+      result: "Sample feed: 16 rows in → 11 priced, 3 flagged with a reason, 2 blank lines skipped",
+      tools: ["n8n", "Google Sheets", "JavaScript"],
+      loomUrl: "",
+      demo: "supplier-feed",
+      canvas: "assets/workflows/supplier-feed-processor.svg",
+      githubUrl: "https://github.com/ayingdhan-ui/portfolio/blob/main/demos/supplier-feed-processor/workflow.json",
+      repoUrl: "https://github.com/ayingdhan-ui/portfolio/tree/main/demos/supplier-feed-processor",
       thumb: ""
     }
   ],

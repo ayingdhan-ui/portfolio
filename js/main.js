@@ -147,9 +147,18 @@
     };
   }
 
-  // Chat replay (project.demo) and/or workflow canvas (project.canvas), with a toggle when there are both.
+  // Replay kinds for project.demo: a bot conversation (DemoPlayer) or a data feed run (FeedPlayer).
+  var REPLAYS = {
+    chat: { player: "DemoPlayer", name: "the chat replay", note: "Replay: real bot code, sample data" },
+    feed: { player: "FeedPlayer", name: "the feed replay", note: "Replay: real workflow code, sample data" }
+  };
+
+  // Replay (project.demo) and/or workflow canvas (project.canvas), with a toggle when there are both.
   function renderViews(project) {
-    var demo = project.demo && window.DEMOS && window.DemoPlayer ? window.DEMOS[project.demo] : null;
+    var demo = project.demo && window.DEMOS ? window.DEMOS[project.demo] : null;
+    var replay = demo ? REPLAYS[demo.kind || "chat"] : null;
+    var Player = replay ? window[replay.player] : null;
+    if (!Player) demo = null;
     var canvas = project.canvas ? canvasView(project) : null;
     var views = [];
     if (demo) views.push({ key: "demo", label: "Demo", node: el("div", { class: "media-view view-demo" }) });
@@ -157,7 +166,7 @@
     if (!views.length) return null;
 
     var box = el("div", { class: "project-media has-views" + (demo ? " is-tall" : "") }, views.map(function (v) { return v.node; }));
-    var player = demo ? window.DemoPlayer.mount(views[0].node, demo) : null;
+    var player = demo ? Player.mount(views[0].node, demo) : null;
     var note = el("p", { class: "media-note" });
     var buttons = [];
     var current = views[0].key;
@@ -184,7 +193,7 @@
         pauseBtn.textContent = "";
         pauseBtn.append(
           svgIcon(paused ? "M4 2.5v11l9-5.5z" : "M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"),
-          el("span", { class: "visually-hidden", text: (paused ? "Play " : "Pause ") + (current === "demo" ? "the chat replay" : "the workflow tour") })
+          el("span", { class: "visually-hidden", text: (paused ? "Play " : "Pause ") + (current === "demo" ? replay.name : "the workflow tour") })
         );
       }
     }
@@ -197,7 +206,7 @@
       });
       note.textContent = "";
       if (key === "demo") {
-        note.append("Replay: real bot code, sample data");
+        note.append(replay.note);
       } else {
         note.append("From the exported workflow JSON · ");
         note.append(el("a", { href: project.canvas, target: "_blank", rel: "noopener" }, [

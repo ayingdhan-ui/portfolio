@@ -1,0 +1,271 @@
+{
+  "name": "Supplier Product Feed Processor",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "a1b2c3d4-0001-4e5f-a6b7-c8d9e0f10001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [100, 300],
+      "notes": "In production: replace with a Schedule trigger (runs daily at 8am PHT) or a Webhook trigger (supplier POSTs the CSV)."
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// ─────────────────────────────────────────────────────────────────\n// NODE: Load Sample Feed\n//\n// In production this node is replaced by one of:\n//   • HTTP Request  — fetch CSV from supplier FTP or API endpoint\n//   • Google Drive  — download attached file from shared folder\n//   • Email Trigger — extract attachment from supplier email\n//\n// The rest of the workflow is identical regardless of source.\n// ─────────────────────────────────────────────────────────────────\n\nconst sampleCsv = `sku_raw,description_raw,brand,cost_usd,qty_on_hand,supplier_code\n TC-4028A ,hydraulic cylinder seal kit - 4-stage ,NIPPON ,42.50,15,NIP\nTC-1150,brake disc assembly (heavy duty),BREMBO ,89.00,8,BRM\n tc-4028a ,hydraulic cylinder seal kit - 4-stage,NIPPON,42.50,3,NIP\nGS-779B,gear shift cable assy ,GATES,22.75,0,GAT\nHF-220,heavy duty oil filter,HENGST,8.25,45,HNG\n,hydraulic pump seal kit,PARKER,,12,PAR\nXJ-991,engine mount rubber isolator,LEMFORDER,34.80,-2,LEM\nRC-104A,radiator cap 1.1 bar,WAHLER,6.50,20,WAH\n  ,  ,  , , ,\nGS-779C,gear shift cable assy (long),GATES,24.00,7,GAT\nOP-3312,oil pump assembly,FEBI,55.00,5,FEB\nFG-108A,fuel filter (diesel),MANN ,12.80,30,MAN\nWP-660,water pump with gasket,GMB,47.25,9,GMB\n,,,,,\nTC-4028B,hydraulic cylinder seal kit - 5-stage,NIPPON,48.00,10,NIP\nBE-205,wheel bearing kit (front),FAG,38.50,14,FAG`;\n\nreturn [{ json: { csvText: sampleCsv, source: 'sample_data', fetchedAt: new Date().toISOString() } }];"
+      },
+      "id": "a1b2c3d4-0002-4e5f-a6b7-c8d9e0f10002",
+      "name": "Load Feed (sample)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [300, 300]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// ─────────────────────────────────────────────────────────────────\n// NODE: Parse CSV → Items\n//\n// Splits raw CSV text into one n8n item per product row.\n// Skips blank lines (all-empty rows after trimming).\n// Preserves the raw values — normalization happens in the next node.\n// ─────────────────────────────────────────────────────────────────\n\nconst csvText = $input.first().json.csvText;\nconst source  = $input.first().json.source;\nconst fetchedAt = $input.first().json.fetchedAt;\n\nconst lines   = csvText.trim().split('\\n');\nconst headers = lines[0].split(',').map(h => h.trim());\n\nconst items = [];\nfor (let i = 1; i < lines.length; i++) {\n  const values = lines[i].split(',');\n  const row = {};\n  headers.forEach((h, idx) => {\n    row[h] = (values[idx] ?? '').trim();\n  });\n\n  // Skip entirely blank rows\n  const hasContent = Object.values(row).some(v => v !== '');\n  if (!hasContent) continue;\n\n  items.push({ json: { ...row, _source: source, _fetchedAt: fetchedAt, _rowIndex: i } });\n}\n\nreturn items;"
+      },
+      "id": "a1b2c3d4-0003-4e5f-a6b7-c8d9e0f10003",
+      "name": "Parse CSV → Items",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [520, 300]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// ─────────────────────────────────────────────────────────────────\n// NODE: Normalize · Validate · Calculate\n//\n// Responsibilities:\n//   1. Normalize  — SKU (uppercase, strip spaces), description (title case),\n//                   brand (uppercase), supplier_code (uppercase trim)\n//   2. Validate   — flag rows with missing or invalid required fields;\n//                   NEVER drop a row — route bad rows to the error log instead\n//   3. Match key  — composite_key = supplier_code + '-' + sku;\n//                   the Inventory step matches on it (Append or Update)\n//   4. Calculate  — cost_php, price_php_ex_vat, vat_php, price_php_inc_vat\n//                   (rounded up to the next PHP 50)\n// ─────────────────────────────────────────────────────────────────\n\n// ── Config ────────────────────────────────────────────────────────\nconst PHP_PER_USD    = 58.00;  // Update or fetch from FX API in production\nconst MARKUP         = 1.30;   // 30 % markup on cost (about 23 % gross margin)\nconst VAT_RATE       = 0.12;   // Philippine VAT\nconst ROUNDING_UNIT  = 50;     // Round retail price up to the next PHP 50\n// ──────────────────────────────────────────────────────────────────\n\nconst raw    = $input.item.json;\nconst errors = [];\n\n// ── 1. Normalize ──────────────────────────────────────────────────\nconst sku     = (raw.sku_raw || '').toUpperCase().replace(/\\s+/g, '');\nconst desc    = (raw.description_raw || '').trim()\n                  .replace(/\\s+/g, ' ')\n                  .replace(/\\b\\w/g, c => c.toUpperCase());\nconst brand   = (raw.brand || '').toUpperCase().trim();\nconst supCode = (raw.supplier_code || '').toUpperCase().trim();\n\n// ── 2. Validate ───────────────────────────────────────────────────\nif (!sku)     errors.push('missing sku_raw');\nif (!desc)    errors.push('missing description_raw');\nif (!brand)   errors.push('missing brand');\nif (!supCode) errors.push('missing supplier_code');\n\nconst costRaw = Number(raw.cost_usd);\nif (!raw.cost_usd || isNaN(costRaw) || costRaw <= 0) {\n  errors.push(`invalid cost_usd: \"${raw.cost_usd}\"`);\n}\n\nconst qtyRaw = Number(raw.qty_on_hand);\nif (raw.qty_on_hand === '' || isNaN(qtyRaw)) {\n  errors.push(`invalid qty_on_hand: \"${raw.qty_on_hand}\"`);\n} else if (qtyRaw < 0) {\n  errors.push(`negative qty_on_hand: ${qtyRaw}`);\n}\n\nconst isValid = errors.length === 0;\n\n// ── 3. Match key ──────────────────────────────────────────────────\n// The Inventory step updates the row with this key on re-runs;\n// Flag Repeated SKUs uses it to catch the same part listed twice.\nconst compositeKey = `${supCode}-${sku}`;\n\n// ── 4. Calculate prices (valid rows only) ─────────────────────────\nlet costPhp, priceExVat, vatPhp, priceIncVat;\nif (isValid) {\n  costPhp     = +(costRaw * PHP_PER_USD).toFixed(2);\n  priceExVat  = +(costPhp * MARKUP).toFixed(2);\n  vatPhp      = +(priceExVat * VAT_RATE).toFixed(2);\n  const total = priceExVat + vatPhp;\n  // Round UP to nearest PHP 50 — never round down (protects margin)\n  priceIncVat = Math.ceil(total / ROUNDING_UNIT) * ROUNDING_UNIT;\n}\n\n// ── Output ────────────────────────────────────────────────────────\nreturn {\n  // Identity\n  composite_key:       compositeKey,\n  sku,\n  sku_raw:             raw.sku_raw || '',\n  description:         desc,\n  brand,\n  supplier_code:       supCode,\n\n  // Inventory\n  qty_on_hand:         isValid ? qtyRaw : null,\n\n  // Pricing\n  cost_usd:            isValid ? costRaw    : null,\n  cost_php:            isValid ? costPhp    : null,\n  price_php_ex_vat:    isValid ? priceExVat : null,\n  vat_php:             isValid ? vatPhp     : null,\n  price_php_inc_vat:   isValid ? priceIncVat : null,\n  markup_pct:          `${((MARKUP - 1) * 100).toFixed(0)}%`,\n\n  // Routing\n  _valid:              isValid,\n  _error_summary:      errors.join('; '),\n  _row_index:          raw._rowIndex,\n  _source:             raw._source,\n  _processed_at:       new Date().toISOString(),\n};"
+      },
+      "id": "a1b2c3d4-0004-4e5f-a6b7-c8d9e0f10004",
+      "name": "Normalize · Validate · Calculate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [740, 300]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// ─────────────────────────────────────────────────────────────────\n// NODE: Flag Repeated SKUs\n//\n// A feed can list the same supplier_code + sku more than once. The first\n// row is kept; each later one goes to the Error Log as \"repeat of row N\".\n// This must run before the Sheets step: Append or Update reads the sheet\n// once per run, so two new rows with the same key would both be appended.\n// ─────────────────────────────────────────────────────────────────\n\nconst firstRowByKey = {};\n\nreturn $input.all().map(item => {\n  const row = item.json;\n  if (!row.sku || !row.supplier_code) return item;   // already flagged as missing\n\n  const first = firstRowByKey[row.composite_key];\n  if (first === undefined) {\n    firstRowByKey[row.composite_key] = row._row_index;\n    return item;\n  }\n\n  const errors = row._error_summary ? [row._error_summary] : [];\n  errors.push(`repeat of row ${first}`);\n  return { ...item, json: { ...row, _valid: false, _error_summary: errors.join('; ') } };\n});"
+      },
+      "id": "a1b2c3d4-0010-4e5f-a6b7-c8d9e0f10010",
+      "name": "Flag Repeated SKUs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [960, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-valid",
+              "leftValue": "={{ $json._valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0005-4e5f-a6b7-c8d9e0f10005",
+      "name": "Valid Row?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1180, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "f1", "name": "composite_key",     "value": "={{ $json.composite_key }}",     "type": "string" },
+            { "id": "f2", "name": "sku",               "value": "={{ $json.sku }}",               "type": "string" },
+            { "id": "f3", "name": "description",       "value": "={{ $json.description }}",       "type": "string" },
+            { "id": "f4", "name": "brand",             "value": "={{ $json.brand }}",             "type": "string" },
+            { "id": "f5", "name": "supplier_code",     "value": "={{ $json.supplier_code }}",     "type": "string" },
+            { "id": "f6", "name": "qty_on_hand",       "value": "={{ $json.qty_on_hand }}",       "type": "number" },
+            { "id": "f7", "name": "cost_usd",          "value": "={{ $json.cost_usd }}",          "type": "number" },
+            { "id": "f8", "name": "cost_php",          "value": "={{ $json.cost_php }}",          "type": "number" },
+            { "id": "f9", "name": "price_php_ex_vat",  "value": "={{ $json.price_php_ex_vat }}",  "type": "number" },
+            { "id": "f10","name": "vat_php",           "value": "={{ $json.vat_php }}",           "type": "number" },
+            { "id": "f11","name": "price_php_inc_vat", "value": "={{ $json.price_php_inc_vat }}", "type": "number" },
+            { "id": "f12","name": "markup_pct",        "value": "={{ $json.markup_pct }}",        "type": "string" },
+            { "id": "f13","name": "processed_at",      "value": "={{ $json._processed_at }}",     "type": "string" },
+            { "id": "f14","name": "source",            "value": "={{ $json._source }}",           "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0006-4e5f-a6b7-c8d9e0f10006",
+      "name": "Shape: Inventory Row",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3,
+      "position": [1400, 160]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "e1", "name": "row_index",      "value": "={{ $json._row_index }}",     "type": "number" },
+            { "id": "e2", "name": "composite_key",  "value": "={{ $json.composite_key }}",  "type": "string" },
+            { "id": "e3", "name": "sku_raw",        "value": "={{ $json.sku_raw }}",        "type": "string" },
+            { "id": "e4", "name": "error_summary",  "value": "={{ $json._error_summary }}", "type": "string" },
+            { "id": "e5", "name": "source",         "value": "={{ $json._source }}",        "type": "string" },
+            { "id": "e6", "name": "processed_at",   "value": "={{ $json._processed_at }}",  "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0007-4e5f-a6b7-c8d9e0f10007",
+      "name": "Shape: Error Row",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3,
+      "position": [1400, 440]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "mode": "id",
+          "value": "YOUR_SPREADSHEET_ID"
+        },
+        "sheetName": {
+          "mode": "name",
+          "value": "Inventory"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "composite_key":     "={{ $json.composite_key }}",
+            "sku":               "={{ $json.sku }}",
+            "description":       "={{ $json.description }}",
+            "brand":             "={{ $json.brand }}",
+            "supplier_code":     "={{ $json.supplier_code }}",
+            "qty_on_hand":       "={{ $json.qty_on_hand }}",
+            "cost_usd":          "={{ $json.cost_usd }}",
+            "cost_php":          "={{ $json.cost_php }}",
+            "price_php_ex_vat":  "={{ $json.price_php_ex_vat }}",
+            "vat_php":           "={{ $json.vat_php }}",
+            "price_php_inc_vat": "={{ $json.price_php_inc_vat }}",
+            "markup_pct":        "={{ $json.markup_pct }}",
+            "processed_at":      "={{ $json.processed_at }}",
+            "source":            "={{ $json.source }}"
+          },
+          "matchingColumns": ["composite_key"],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0008-4e5f-a6b7-c8d9e0f10008",
+      "name": "Sheets: Inventory",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [1620, 160],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Google Sheets"
+        }
+      },
+      "notes": "Append or Update, matched on composite_key: a re-run updates the existing rows instead of adding them again."
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "mode": "id",
+          "value": "YOUR_SPREADSHEET_ID"
+        },
+        "sheetName": {
+          "mode": "name",
+          "value": "Error Log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_index":     "={{ $json.row_index }}",
+            "composite_key": "={{ $json.composite_key }}",
+            "sku_raw":       "={{ $json.sku_raw }}",
+            "error_summary": "={{ $json.error_summary }}",
+            "source":        "={{ $json.source }}",
+            "processed_at":  "={{ $json.processed_at }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0009-4e5f-a6b7-c8d9e0f10009",
+      "name": "Sheets: Error Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [1620, 440],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Google Sheets"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [{ "node": "Load Feed (sample)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Load Feed (sample)": {
+      "main": [
+        [{ "node": "Parse CSV → Items", "type": "main", "index": 0 }]
+      ]
+    },
+    "Parse CSV → Items": {
+      "main": [
+        [{ "node": "Normalize · Validate · Calculate", "type": "main", "index": 0 }]
+      ]
+    },
+    "Normalize · Validate · Calculate": {
+      "main": [
+        [{ "node": "Flag Repeated SKUs", "type": "main", "index": 0 }]
+      ]
+    },
+    "Flag Repeated SKUs": {
+      "main": [
+        [{ "node": "Valid Row?", "type": "main", "index": 0 }]
+      ]
+    },
+    "Valid Row?": {
+      "main": [
+        [{ "node": "Shape: Inventory Row", "type": "main", "index": 0 }],
+        [{ "node": "Shape: Error Row",     "type": "main", "index": 0 }]
+      ]
+    },
+    "Shape: Inventory Row": {
+      "main": [
+        [{ "node": "Sheets: Inventory", "type": "main", "index": 0 }]
+      ]
+    },
+    "Shape: Error Row": {
+      "main": [
+        [{ "node": "Sheets: Error Log", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": ""
+  },
+  "tags": ["demo", "data-transformation", "product-feed"]
+}
