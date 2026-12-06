@@ -2,6 +2,22 @@
   "name": "Supplier Product Feed Processor",
   "nodes": [
     {
+      "parameters": {
+        "content": "## How to run\n1. Open **Sheets: Inventory** and **Sheets: Error Log**. Pick your Google credential and your spreadsheet (tabs `Inventory` and `Error Log`, header rows as in the README). A service account works too: set Authentication to Service Account and share the sheet with its email as Editor.\n2. Click **Execute workflow**. It starts from the Manual Trigger, so there is nothing to publish: Publish is only for schedule, webhook and app triggers.\n\nExpect 11 rows in Inventory and 3 in Error Log. Run it again: Inventory still has 11.",
+        "height": 300,
+        "width": 640,
+        "color": 7
+      },
+      "id": "a1b2c3d4-0011-4e5f-a6b7-c8d9e0f10011",
+      "name": "How to run",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        -200
+      ]
+    },
+    {
       "parameters": {},
       "id": "a1b2c3d4-0001-4e5f-a6b7-c8d9e0f10001",
       "name": "Manual Trigger",
@@ -108,7 +124,7 @@
       "id": "a1b2c3d4-0006-4e5f-a6b7-c8d9e0f10006",
       "name": "Shape: Inventory Row",
       "type": "n8n-nodes-base.set",
-      "typeVersion": 3,
+      "typeVersion": 3.4,
       "position": [1400, 160]
     },
     {
@@ -128,17 +144,19 @@
       "id": "a1b2c3d4-0007-4e5f-a6b7-c8d9e0f10007",
       "name": "Shape: Error Row",
       "type": "n8n-nodes-base.set",
-      "typeVersion": 3,
+      "typeVersion": 3.4,
       "position": [1400, 440]
     },
     {
       "parameters": {
         "operation": "appendOrUpdate",
         "documentId": {
+          "__rl": true,
           "mode": "id",
           "value": "YOUR_SPREADSHEET_ID"
         },
         "sheetName": {
+          "__rl": true,
           "mode": "name",
           "value": "Inventory"
         },
@@ -182,10 +200,12 @@
       "parameters": {
         "operation": "append",
         "documentId": {
+          "__rl": true,
           "mode": "id",
           "value": "YOUR_SPREADSHEET_ID"
         },
         "sheetName": {
+          "__rl": true,
           "mode": "name",
           "value": "Error Log"
         },
@@ -266,6 +286,5 @@
     "saveManualExecutions": true,
     "callerPolicy": "workflowsFromSameOwner",
     "errorWorkflow": ""
-  },
-  "tags": ["demo", "data-transformation", "product-feed"]
+  }
 }

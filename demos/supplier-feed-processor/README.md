@@ -104,11 +104,18 @@ Columns (row 1): `row_index`, `composite_key`, `sku_raw`, `error_summary`, `sour
 
 ### 3. Connect credentials
 
-In n8n, open both Google Sheets nodes and select your Google Sheets OAuth2 credential. Replace `YOUR_SPREADSHEET_ID` with the ID from your sheet's URL.
+Open **Sheets: Inventory** and **Sheets: Error Log** and, in each:
+
+- **Credential:** either a Google Sheets OAuth2 credential (Sign in with Google), or a Google service account: set **Authentication** to **Service Account**, pick the credential, and share the spreadsheet with the service account's email as **Editor**. A service account never needs signing in again; an OAuth app left in Google's "Testing" mode stops working every 7 days.
+- **Document:** replace `YOUR_SPREADSHEET_ID` with the ID from your sheet's URL (the part between `/d/` and `/edit`), or switch the field to **From list** and pick the sheet.
 
 ### 4. Run
 
-Click **Execute Workflow** on the Manual Trigger node. The sample feed has 16 rows; expect 11 valid → Inventory, 3 invalid → Error Log (one of them the repeated TC-4028A), 2 blank lines skipped by the parser. Run it again: Inventory still has 11 rows.
+Click **Execute workflow** at the bottom of the canvas. Don't use **Publish**: it's only for workflows that start on a schedule, webhook or app event, so for this one n8n answers that it "has no trigger nodes that require publishing".
+
+The sample feed has 16 rows; expect 11 valid → Inventory, 3 invalid → Error Log (one of them the repeated TC-4028A), 2 blank lines skipped by the parser. Run it again: Inventory still has 11 rows, updated in place; the Error Log gets the same 3 rows again with a new `processed_at`.
+
+Tested on n8n 2.47 with a service account: two runs gave exactly that.
 
 ### 5. Production: swap the data source
 
